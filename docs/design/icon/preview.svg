@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#272a3a"/>
+      <stop offset="0.55" stop-color="#1c1e2e"/>
+      <stop offset="1" stop-color="#131522"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#ground)"/>
+    <g fill="none" stroke="#cfd3e5" stroke-width="70" stroke-linecap="round">
+      <line x1="352" y1="192" x2="352" y2="306"/>
+      <line x1="352" y1="398" x2="352" y2="626"/>
+      <line x1="352" y1="718" x2="352" y2="832"/>
+      <line x1="672" y1="192" x2="672" y2="306"/>
+      <line x1="672" y1="398" x2="672" y2="626"/>
+      <line x1="672" y1="718" x2="672" y2="832"/>
+      <line x1="192" y1="352" x2="466" y2="352"/>
+      <line x1="558" y1="352" x2="832" y2="352"/>
+      <line x1="192" y1="512" x2="306" y2="512"/>
+      <line x1="398" y1="512" x2="626" y2="512"/>
+      <line x1="718" y1="512" x2="832" y2="512"/>
+      <line x1="192" y1="672" x2="466" y2="672"/>
+      <line x1="558" y1="672" x2="832" y2="672"/>
+    </g>
+    <g fill="none" stroke="#a7a1db" stroke-width="70" stroke-linecap="round">
+      <line x1="512" y1="192" x2="512" y2="466"/>
+      <line x1="512" y1="558" x2="512" y2="832"/>
+    </g>
+  </g>
+</svg>

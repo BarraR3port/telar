@@ -1,0 +1,24 @@
+name: Feature request
+description: Something the loop should do that it does not
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and where telar stops short. A concrete situation beats a general capability.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it could work. Note that a web UI, a task database, a plugin system, and running agents on someone else's machine are explicit non-goals (see README).
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do today instead
+    validations:
+      required: false

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something telar did that it should not have, or failed to do
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What telar did, and where you saw it — the board, a run's log, a PR.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Before filing, check "Things that look like bugs and are not" in CLAUDE.md — several deliberate behaviours read like oversights.
+    validations:
+      required: true
+  - type: textarea
+    id: version-status
+    attributes:
+      label: telar version and status
+      description: Paste the output of `telar version` and `telar status`. Redact anything private about your repository.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: macOS 27.0 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: ui
+    attributes:
+      label: ui
+      description: The `ui` setting of the affected repo.
+      options:
+        - sc
+        - headless
+    validations:
+      required: true

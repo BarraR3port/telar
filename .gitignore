@@ -1,0 +1,12 @@
+.env
+.env.*
+*.env
+.envrc
+*.pem
+*.key
+.claude/settings.local.json
+/telar
+/cmd/telar/telar
+/app/build/
+xcuserdata/
+.DS_Store

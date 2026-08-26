@@ -1,0 +1,206 @@
+repo = "owner/project"
+base = "main"
+# How often the loop looks at what it knows, when nothing has happened. It also looks the moment one
+# of its own runs ends, and the moment GitHub itself moves — a comment, a label, a PR somebody
+# opened — so neither kind of hand-off waits for this at all. GitHub is CHECKED every 15 seconds
+# with one cheap call and only read in full when that says something changed, or once a minute
+# regardless: the full queries are billed in GraphQL points, and reading them on a fast clock once
+# drank the whole hourly budget.
+interval = "30s"
+
+# Runs at a time. Every run is another API quota — start at 1 and raise it once a batch of
+# parallel runs closes cleanly.
+max_parallel = 1
+
+# Issues with an open PR. This is a cap on work IN FLIGHT, not on labels: the queue can be as
+# long as you like.
+max_in_flight = 4
+
+# "sc" opens a tab per run in super.engineering; "headless" runs invisibly.
+ui = "sc"
+
+# An agent running in a worktree that no run of this loop owns —yours, or one orphaned by a
+# restart— holds its branch and counts against max_parallel. The main worktree is left out of that
+# count: it is where you work by hand, and with max_parallel = 1 your own tab would stop the loop.
+# Turn this on for a repo nobody touches by hand.
+count_main = false
+
+[limits]
+ci_attempts = 3
+review_rounds = 3
+
+[ci]
+# Relative to the repo root. Receives the worktree path as its only argument, and is expected to
+# publish `context` as a commit status on the worktree's HEAD.
+cmd = ""
+context = "local CI"
+# Set to false only if your gate can run twice at once — fixed ports or volumes mean it cannot.
+exclusive = true
+
+[labels]
+ready = "ready"
+request = "request"
+
+# The first line cto-review publishes, and the word that means "merge it". This is the contract
+# between that prompt and the dispatcher: translate both ends together or neither.
+[verdict]
+prefix = "VERDICT:"
+approved = "APPROVED"
+
+# `model` and `effort` are what a role runs on when the work was never estimated. `scales` says
+# which half of the estimate it is paid from when it was: "plan" for the roles that decide,
+# "implement" for the ones that execute. Remove the key and the role always runs on its own model.
+[[role]]
+name = "auto-implement"
+model = "claude-opus-5"
+effort = "medium"
+scales = "implement"
+
+[[role]]
+name = "cto-review"
+model = "claude-opus-5"
+effort = "high"
+scales = "plan"
+
+[[role]]
+name = "address-review"
+model = "claude-sonnet-5"
+effort = "medium"
+scales = "implement"
+
+[[role]]
+name = "auto-fix-ci"
+model = "claude-sonnet-5"
+effort = "medium"
+scales = "implement"
+
+[[role]]
+name = "resolve-conflicts"
+model = "claude-opus-5"
+effort = "medium"
+scales = "implement"
+
+[[role]]
+name = "project-manager"
+model = "claude-opus-5"
+effort = "medium"
+cadence = "daily"
+
+[[role]]
+name = "researcher"
+model = "claude-opus-5"
+effort = "high"
+cadence = "weekly"
+
+# Estimates the backlog. The loop never dispatches it: you ask for it with `telar triage`.
+[[role]]
+name = "triage"
+model = "claude-sonnet-5"
+effort = "high"
+
+# The complexity scale. An issue carries one of these labels and the loop spends accordingly:
+# `plan_model`/`plan_effort` for the roles that decide, `model`/`effort` for the ones that build.
+# The level is the order of the blocks, cheapest first — there is no `level` key. An issue with no
+# label from this scale runs on the role's own model, exactly as before.
+#
+# `what` is the definition every estimating agent reads, and the only thing keeping two of them
+# from calling the same issue different sizes. Edit it and they all follow, on their next turn.
+[[complexity]]
+label = "cx/1-trivial"
+what = "a typo, a translation, a constant, a type annotation: a couple of lines and no decision to make"
+plan_model = "claude-sonnet-5"
+plan_effort = "low"
+model = "claude-sonnet-5"
+effort = "low"
+
+[[complexity]]
+label = "cx/2-tiny"
+what = "one obvious bug in one file, with the expected behaviour already written down somewhere"
+plan_model = "claude-sonnet-5"
+plan_effort = "low"
+model = "claude-sonnet-5"
+effort = "medium"
+
+[[complexity]]
+label = "cx/3-small"
+what = "a contained change plus its test, following a pattern the repo already has"
+plan_model = "claude-sonnet-5"
+plan_effort = "medium"
+model = "claude-sonnet-5"
+effort = "medium"
+
+[[complexity]]
+label = "cx/4-medium"
+what = "several files inside one layer, or a change with edge cases worth thinking through"
+plan_model = "claude-opus-5"
+plan_effort = "medium"
+model = "claude-sonnet-5"
+effort = "high"
+
+[[complexity]]
+label = "cx/5-large"
+what = "a new feature across layers, or a change to a contract other code depends on"
+plan_model = "claude-opus-5"
+plan_effort = "high"
+model = "claude-opus-5"
+effort = "medium"
+
+[[complexity]]
+label = "cx/6-xlarge"
+what = "a design decision with no precedent in the repo: a migration, a new integration, a rewrite"
+plan_model = "claude-opus-5"
+plan_effort = "high"
+model = "claude-opus-5"
+effort = "high"
+
+[[complexity]]
+label = "cx/7-epic"
+what = "does not fit in one turn: it is split into sub-issues before anything is written"
+plan_model = "claude-opus-5"
+plan_effort = "high"
+model = "claude-opus-5"
+effort = "high"
+
+# ─── somewhere other than Anthropic ──────────────────────────────────────────
+#
+# A provider serves every model whose name starts with `prefix`, over the same
+# Anthropic API. telar still launches `claude`, so the hooks, the transcript and
+# `telar usage` keep working — and because the model name is what lands in the
+# transcript, usage tells the two endpoints apart on its own.
+#
+# Point a role or a complexity level at one of its models and it routes there:
+# `model = "deepseek-v4-pro"` is the whole change. It works under both UIs, by
+# two different routes: headless gets the endpoint in its environment, and `sc`
+# gets it from the run's worktree — see `sc_alias` below.
+#
+# The key is named, never written here: this file is committed. telar looks for it in the
+# environment first and in this Mac's keychain second, so the usual way to set it is the app —
+# Settings → General → Provider keys — which stores it encrypted, once for every repository.
+#
+# `context_tokens` is the model's real context window. Claude Code knows the windows of the models
+# it ships with and assumes 200k for the rest, so a model with a bigger one gets auto-compacted long
+# before it has to be — context thrown away, and paid for twice. Leave it out and that assumption
+# stands.
+#
+# `sc_alias` is how to ask the APP for one of these models, as `mine=theirs` pairs. Under
+# `ui = "sc"` telar does not launch the agent — the app does, and it only accepts models from its
+# own catalogue — so the request goes out under an Anthropic name and the provider maps it back.
+# DeepSeek serves v4-pro for any claude-opus-* and v4-flash for everything else, so there are two
+# rungs and not six. Without it these models only run headless.
+#
+# Under `ui = "sc"` the key can ONLY come from the keychain (the app's Settings → General): the app
+# never sees this daemon's environment. telar writes the endpoint into the run's worktree, as
+# `.claude/settings.local.json`, with a command that reads the key rather than the key itself.
+#
+# `enabled` is the switch, and the app's settings window flips it (Projects → Providers). Off, nothing is
+# routed here and every model this claims runs on the Anthropic equivalent its own `sc_alias`
+# declares — so the roles and the levels keep naming `deepseek-v4-pro`, nothing has to be edited to
+# turn it off and nothing has to be edited back to turn it on. Absent, it is on.
+#
+# [[provider]]
+# prefix = "deepseek-"
+# enabled = true
+# base_url = "https://api.deepseek.com/anthropic"
+# key_env = "DEEPSEEK_API_KEY"
+# context_tokens = 1000000
+# sc_alias = "deepseek-v4-pro=claude-opus-5, deepseek-v4-flash=claude-sonnet-5"
